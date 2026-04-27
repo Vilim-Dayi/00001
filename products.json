@@ -7,8 +7,8 @@
     "selling_price": 8999.0,
     "stock_quantity": 5,
     "supplier": "苹果官方",
-    "create_time": "2026-04-27 18:03:39",
-    "update_time": "2026-04-27 18:03:39"
+    "create_time": "2026-04-27 18:13:06",
+    "update_time": "2026-04-27 18:13:06"
   },
   "P002": {
     "product_id": "P002",
@@ -18,8 +18,8 @@
     "selling_price": 7999.0,
     "stock_quantity": 15,
     "supplier": "华为官方",
-    "create_time": "2026-04-27 18:03:39",
-    "update_time": "2026-04-27 18:03:39"
+    "create_time": "2026-04-27 18:13:06",
+    "update_time": "2026-04-27 18:13:06"
   },
   "P003": {
     "product_id": "P003",
@@ -29,8 +29,8 @@
     "selling_price": 17999.0,
     "stock_quantity": 3,
     "supplier": "苹果官方",
-    "create_time": "2026-04-27 18:03:39",
-    "update_time": "2026-04-27 18:03:39"
+    "create_time": "2026-04-27 18:13:06",
+    "update_time": "2026-04-27 18:13:06"
   },
   "P004": {
     "product_id": "P004",
@@ -40,8 +40,8 @@
     "selling_price": 12999.0,
     "stock_quantity": 8,
     "supplier": "联想官方",
-    "create_time": "2026-04-27 18:03:39",
-    "update_time": "2026-04-27 18:03:39"
+    "create_time": "2026-04-27 18:13:06",
+    "update_time": "2026-04-27 18:13:06"
   },
   "P005": {
     "product_id": "P005",
@@ -51,7 +51,7 @@
     "selling_price": 1999.0,
     "stock_quantity": 25,
     "supplier": "苹果官方",
-    "create_time": "2026-04-27 18:03:39",
-    "update_time": "2026-04-27 18:03:39"
+    "create_time": "2026-04-27 18:13:06",
+    "update_time": "2026-04-27 18:13:06"
   }
 }

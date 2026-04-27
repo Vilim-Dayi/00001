@@ -14,6 +14,16 @@ from typing import Dict, List, Any, Optional
 
 
 class InventorySystem:
+    REQUIRED_PRODUCT_FIELDS = [
+        'product_id', 'product_name', 'category',
+        'purchase_price', 'selling_price', 'stock_quantity', 'supplier'
+    ]
+    
+    DEFAULT_CONFIG = {
+        'low_stock_threshold': 10,
+        'version': '1.0'
+    }
+    
     def __init__(self):
         if getattr(sys, 'frozen', False):
             self.base_dir = os.path.dirname(sys.executable)
@@ -22,20 +32,87 @@ class InventorySystem:
         
         self.products_file = os.path.join(self.base_dir, "products.json")
         self.stock_logs_file = os.path.join(self.base_dir, "stock_logs.json")
+        self.config_file = os.path.join(self.base_dir, "config.json")
+        
         self.products: Dict[str, Dict[str, Any]] = {}
         self.stock_logs: List[Dict[str, Any]] = []
-        self.low_stock_threshold = 10
+        self.config: Dict[str, Any] = self.DEFAULT_CONFIG.copy()
+        self.low_stock_threshold = self.DEFAULT_CONFIG['low_stock_threshold']
         
         self._load_data()
         self._check_low_stock()
     
+    def _load_config(self):
+        if os.path.exists(self.config_file):
+            try:
+                with open(self.config_file, 'r', encoding='utf-8') as f:
+                    loaded_config = json.load(f)
+                    if isinstance(loaded_config, dict):
+                        self.config.update(loaded_config)
+                        self.low_stock_threshold = self.config.get(
+                            'low_stock_threshold', 
+                            self.DEFAULT_CONFIG['low_stock_threshold']
+                        )
+            except (json.JSONDecodeError, IOError) as e:
+                print(f"警告: 加载配置文件时出错: {e}")
+    
+    def _save_config(self):
+        try:
+            with open(self.config_file, 'w', encoding='utf-8') as f:
+                json.dump(self.config, f, ensure_ascii=False, indent=2)
+            return True
+        except IOError as e:
+            print(f"错误: 保存配置文件失败: {e}")
+            return False
+    
+    def _validate_product(self, product: Dict[str, Any]) -> tuple[bool, str]:
+        for field in self.REQUIRED_PRODUCT_FIELDS:
+            if field not in product:
+                return False, f"缺少必需字段: {field}"
+        
+        if not isinstance(product.get('purchase_price'), (int, float)):
+            return False, "进价必须是数字类型"
+        if product['purchase_price'] <= 0:
+            return False, "进价必须大于0"
+        
+        if not isinstance(product.get('selling_price'), (int, float)):
+            return False, "售价必须是数字类型"
+        if product['selling_price'] <= 0:
+            return False, "售价必须大于0"
+        
+        if not isinstance(product.get('stock_quantity'), int):
+            try:
+                product['stock_quantity'] = int(product['stock_quantity'])
+            except (TypeError, ValueError):
+                return False, "库存数量必须是整数类型"
+        
+        if product['stock_quantity'] < 0:
+            return False, "库存数量不能为负数"
+        
+        return True, ""
+    
     def _load_data(self):
+        self._load_config()
+        
         if os.path.exists(self.products_file):
             try:
                 with open(self.products_file, 'r', encoding='utf-8') as f:
                     data = json.load(f)
                     if isinstance(data, dict):
-                        self.products = data
+                        valid_products = {}
+                        invalid_count = 0
+                        
+                        for product_id, product in data.items():
+                            is_valid, error_msg = self._validate_product(product)
+                            if is_valid:
+                                valid_products[product_id] = product
+                            else:
+                                print(f"警告: 商品 {product_id} 数据无效，已跳过: {error_msg}")
+                                invalid_count += 1
+                        
+                        self.products = valid_products
+                        if invalid_count > 0:
+                            print(f"警告: 共跳过 {invalid_count} 个无效商品数据")
             except (json.JSONDecodeError, IOError) as e:
                 print(f"警告: 加载商品数据时出错: {e}")
         
@@ -44,7 +121,11 @@ class InventorySystem:
                 with open(self.stock_logs_file, 'r', encoding='utf-8') as f:
                     data = json.load(f)
                     if isinstance(data, list):
-                        self.stock_logs = data
+                        valid_logs = []
+                        for log in data:
+                            if isinstance(log, dict) and 'log_id' in log:
+                                valid_logs.append(log)
+                        self.stock_logs = valid_logs
             except (json.JSONDecodeError, IOError) as e:
                 print(f"警告: 加载库存日志时出错: {e}")
     
@@ -224,17 +305,32 @@ class InventorySystem:
             self.products = original_products
             print("\n商品添加失败！")
     
-    def _find_product_by_id(self) -> Optional[str]:
-        product_id = input("请输入商品编号: ").strip()
+    def _find_product_by_id(self, input_id: str = None) -> Optional[str]:
+        if input_id is None:
+            product_id = input("请输入商品编号: ").strip()
+        else:
+            product_id = input_id.strip()
+        
         if not product_id:
             print("错误: 商品编号不能为空！")
             return None
         
-        if product_id not in self.products:
-            print(f"错误: 商品编号 {product_id} 不存在！")
-            return None
+        if product_id in self.products:
+            return product_id
         
-        return product_id
+        found_id = None
+        for existing_id in self.products.keys():
+            if existing_id.lower() == product_id.lower():
+                found_id = existing_id
+                break
+        
+        if found_id:
+            confirm = input(f"是否指的是商品编号 {found_id}？(y/n): ").strip().lower()
+            if confirm == 'y':
+                return found_id
+        
+        print(f"错误: 商品编号 {product_id} 不存在！")
+        return None
     
     def _display_product(self, product: Dict[str, Any]):
         print("\n商品信息:")
@@ -315,6 +411,14 @@ class InventorySystem:
         if not modified_fields:
             print("\n没有修改任何字段，操作已取消。")
             return
+        
+        if product['selling_price'] < product['purchase_price']:
+            print(f"\n警告: 售价 ({product['selling_price']}) 低于进价 ({product['purchase_price']})，将导致亏损！")
+            confirm = input("是否继续？(y/n): ").strip().lower()
+            if confirm != 'y':
+                self.products[product_id] = original_product
+                print("操作已取消。")
+                return
         
         product['update_time'] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         
@@ -681,7 +785,15 @@ class InventorySystem:
                 print("错误: 商品编号不能为空！")
                 return
             
-            results = [log for log in self.stock_logs if log['product_id'] == product_id]
+            exact_matches = [log for log in self.stock_logs if log['product_id'] == product_id]
+            
+            if exact_matches:
+                results = exact_matches
+            else:
+                results = [log for log in self.stock_logs if log['product_id'].lower() == product_id.lower()]
+                
+                if results:
+                    print(f"注意: 找到 {len(results)} 条商品编号大小写不同的匹配记录")
         
         else:
             print("错误: 无效的选项！")
@@ -842,10 +954,17 @@ class InventorySystem:
             "\n请输入新的预警值: ", min_value=0, allow_zero=False
         )
         
+        original_threshold = self.low_stock_threshold
         self.low_stock_threshold = new_threshold
-        print(f"\n预警值已设置为: {new_threshold}")
+        self.config['low_stock_threshold'] = new_threshold
         
-        self._check_low_stock()
+        if self._save_config():
+            print(f"\n预警值已设置为: {new_threshold} 并已保存到配置文件")
+            self._check_low_stock()
+        else:
+            self.low_stock_threshold = original_threshold
+            self.config['low_stock_threshold'] = original_threshold
+            print("\n警告: 配置保存失败，预警值已恢复为原值")
     
     def run(self):
         print("="*50)
