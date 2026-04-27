@@ -1,20 +1,22 @@
 [
   {
     "log_id": 1,
+    "log_uuid": "43785ebe-d6ef-4deb-b11f-ef5310088438",
     "type": "新增商品",
     "product_id": "P001",
     "product_name": "iPhone 15 Pro",
     "quantity": 5,
-    "timestamp": "2026-04-27 17:11:30",
+    "timestamp": "2026-04-27 18:03:39",
     "details": "新增商品，分类: 手机, 进价: 6999.0, 售价: 8999.0"
   },
   {
     "log_id": 2,
+    "log_uuid": "d991339a-754b-46aa-9363-16239cecedf7",
     "type": "新增商品",
     "product_id": "P002",
     "product_name": "华为Mate 60 Pro",
     "quantity": 15,
-    "timestamp": "2026-04-27 17:11:30",
+    "timestamp": "2026-04-27 18:03:39",
     "details": "新增商品，分类: 手机, 进价: 5999.0, 售价: 7999.0"
   }
 ]

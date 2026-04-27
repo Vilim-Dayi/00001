@@ -8,13 +8,20 @@ import json
 import csv
 import datetime
 import os
+import uuid
+import sys
 from typing import Dict, List, Any, Optional
 
 
 class InventorySystem:
     def __init__(self):
-        self.products_file = "products.json"
-        self.stock_logs_file = "stock_logs.json"
+        if getattr(sys, 'frozen', False):
+            self.base_dir = os.path.dirname(sys.executable)
+        else:
+            self.base_dir = os.path.dirname(os.path.abspath(__file__))
+        
+        self.products_file = os.path.join(self.base_dir, "products.json")
+        self.stock_logs_file = os.path.join(self.base_dir, "stock_logs.json")
         self.products: Dict[str, Dict[str, Any]] = {}
         self.stock_logs: List[Dict[str, Any]] = []
         self.low_stock_threshold = 10
@@ -59,10 +66,17 @@ class InventorySystem:
             return False
         return True
     
+    def _get_next_log_id(self) -> int:
+        if not self.stock_logs:
+            return 1
+        max_id = max(log.get('log_id', 0) for log in self.stock_logs)
+        return max_id + 1
+    
     def _add_log(self, log_type: str, product_id: str, product_name: str, 
                  quantity: int, details: str = ""):
         log = {
-            "log_id": len(self.stock_logs) + 1,
+            "log_id": self._get_next_log_id(),
+            "log_uuid": str(uuid.uuid4()),
             "type": log_type,
             "product_id": product_id,
             "product_name": product_name,
@@ -71,7 +85,9 @@ class InventorySystem:
             "details": details
         }
         self.stock_logs.append(log)
-        self._save_stock_logs()
+        if not self._save_stock_logs():
+            self.stock_logs.pop()
+            print("警告: 日志保存失败！")
     
     def _check_low_stock(self):
         low_stock_items = []
@@ -164,6 +180,13 @@ class InventorySystem:
             "请输入商品售价: ", min_value=0, allow_zero=False
         )
         
+        if selling_price < purchase_price:
+            print(f"\n警告: 售价 ({selling_price}) 低于进价 ({purchase_price})，将导致亏损！")
+            confirm = input("是否继续？(y/n): ").strip().lower()
+            if confirm != 'y':
+                print("操作已取消。")
+                return
+        
         stock_quantity = self._get_valid_integer(
             "请输入商品库存数量: ", min_value=0
         )
@@ -185,6 +208,7 @@ class InventorySystem:
             "update_time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         }
         
+        original_products = self.products.copy()
         self.products[product_id] = product
         
         if self._save_products():
@@ -197,6 +221,7 @@ class InventorySystem:
                 f"新增商品，分类: {category}, 进价: {purchase_price}, 售价: {selling_price}"
             )
         else:
+            self.products = original_products
             print("\n商品添加失败！")
     
     def _find_product_by_id(self) -> Optional[str]:
@@ -240,21 +265,29 @@ class InventorySystem:
         product = self.products[product_id]
         self._display_product(product)
         
+        original_product = product.copy()
+        
         print("\n请输入新的信息（直接回车表示不修改）:")
         
+        modified_fields = []
+        
         new_name = input(f"商品名称 [{product['product_name']}]: ").strip()
-        if new_name:
+        if new_name and new_name != product['product_name']:
             product['product_name'] = new_name
+            modified_fields.append(f"名称: {original_product['product_name']} -> {new_name}")
         
         new_category = input(f"分类 [{product['category']}]: ").strip()
-        if new_category:
+        if new_category and new_category != product['category']:
             product['category'] = new_category
+            modified_fields.append(f"分类: {original_product['category']} -> {new_category}")
         
         new_purchase_price = input(f"进价 [{product['purchase_price']}]: ").strip()
         if new_purchase_price:
             try:
                 price = float(new_purchase_price)
                 if price > 0:
+                    if price != product['purchase_price']:
+                        modified_fields.append(f"进价: {original_product['purchase_price']} -> {price}")
                     product['purchase_price'] = price
                 else:
                     print("警告: 进价必须大于0，保持原值不变")
@@ -266,6 +299,8 @@ class InventorySystem:
             try:
                 price = float(new_selling_price)
                 if price > 0:
+                    if price != product['selling_price']:
+                        modified_fields.append(f"售价: {original_product['selling_price']} -> {price}")
                     product['selling_price'] = price
                 else:
                     print("警告: 售价必须大于0，保持原值不变")
@@ -273,21 +308,28 @@ class InventorySystem:
                 print("警告: 输入无效，保持原值不变")
         
         new_supplier = input(f"供应商 [{product['supplier']}]: ").strip()
-        if new_supplier:
+        if new_supplier and new_supplier != product['supplier']:
             product['supplier'] = new_supplier
+            modified_fields.append(f"供应商: {original_product['supplier']} -> {new_supplier}")
+        
+        if not modified_fields:
+            print("\n没有修改任何字段，操作已取消。")
+            return
         
         product['update_time'] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         
         if self._save_products():
+            details = "修改商品: " + "; ".join(modified_fields)
             print(f"\n商品 {product['product_name']} 修改成功！")
             self._add_log(
                 "修改商品",
                 product_id,
                 product['product_name'],
                 0,
-                f"修改商品信息"
+                details
             )
         else:
+            self.products[product_id] = original_product
             print("\n商品修改失败！")
     
     def delete_product(self):
@@ -311,6 +353,7 @@ class InventorySystem:
             print("删除操作已取消。")
             return
         
+        original_products = self.products.copy()
         del self.products[product_id]
         
         if self._save_products():
@@ -323,6 +366,7 @@ class InventorySystem:
                 f"删除商品，原库存: {product['stock_quantity']}"
             )
         else:
+            self.products = original_products
             print("\n商品删除失败！")
     
     def stock_in(self):
@@ -345,8 +389,14 @@ class InventorySystem:
             "\n请输入入库数量: ", min_value=1, allow_zero=False
         )
         
-        product['stock_quantity'] += quantity
-        product['update_time'] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        new_stock = product['stock_quantity'] + quantity
+        new_update_time = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        
+        original_stock = product['stock_quantity']
+        original_update_time = product['update_time']
+        
+        product['stock_quantity'] = new_stock
+        product['update_time'] = new_update_time
         
         if self._save_products():
             print(f"\n入库成功！")
@@ -364,6 +414,8 @@ class InventorySystem:
             
             self._check_low_stock()
         else:
+            product['stock_quantity'] = original_stock
+            product['update_time'] = original_update_time
             print("\n入库失败！")
     
     def stock_out(self):
@@ -393,8 +445,14 @@ class InventorySystem:
             allow_zero=False
         )
         
-        product['stock_quantity'] -= quantity
-        product['update_time'] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        new_stock = product['stock_quantity'] - quantity
+        new_update_time = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        
+        original_stock = product['stock_quantity']
+        original_update_time = product['update_time']
+        
+        product['stock_quantity'] = new_stock
+        product['update_time'] = new_update_time
         
         if self._save_products():
             print(f"\n出库成功！")
@@ -412,6 +470,8 @@ class InventorySystem:
             
             self._check_low_stock()
         else:
+            product['stock_quantity'] = original_stock
+            product['update_time'] = original_update_time
             print("\n出库失败！")
     
     def query_products(self):
@@ -511,9 +571,18 @@ class InventorySystem:
         print(f"  单件进价: {product['purchase_price']}")
         print(f"  单件售价: {product['selling_price']}")
         print(f"  单件利润: {unit_profit}")
-        print(f"  利润率: {((unit_profit / product['purchase_price']) * 100):.2f}%")
+        
+        if product['purchase_price'] > 0:
+            profit_margin = (unit_profit / product['purchase_price']) * 100
+            print(f"  利润率: {profit_margin:.2f}%")
+        else:
+            print("  利润率: 无法计算（进价为0）")
+        
         print(f"  库存总价值: {total_inventory_value}")
         print(f"  潜在总利润: {total_potential_profit}")
+        
+        if product['selling_price'] < product['purchase_price']:
+            print(f"\n警告: 售价 ({product['selling_price']}) 低于进价 ({product['purchase_price']})，将导致亏损！")
     
     def statistics(self):
         print("\n" + "="*50)
@@ -677,6 +746,9 @@ class InventorySystem:
         
         if not filename.endswith('.csv'):
             filename += '.csv'
+        
+        if not os.path.isabs(filename):
+            filename = os.path.join(self.base_dir, filename)
         
         try:
             with open(filename, 'w', newline='', encoding='utf-8-sig') as f:

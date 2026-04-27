@@ -6,8 +6,19 @@
 
 import json
 import datetime
+import os
+import sys
+import uuid
 
 def create_test_data():
+    if getattr(sys, 'frozen', False):
+        base_dir = os.path.dirname(sys.executable)
+    else:
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+    
+    products_file = os.path.join(base_dir, "products.json")
+    stock_logs_file = os.path.join(base_dir, "stock_logs.json")
+    
     products = {
         "P001": {
             "product_id": "P001",
@@ -69,6 +80,7 @@ def create_test_data():
     stock_logs = [
         {
             "log_id": 1,
+            "log_uuid": str(uuid.uuid4()),
             "type": "新增商品",
             "product_id": "P001",
             "product_name": "iPhone 15 Pro",
@@ -78,6 +90,7 @@ def create_test_data():
         },
         {
             "log_id": 2,
+            "log_uuid": str(uuid.uuid4()),
             "type": "新增商品",
             "product_id": "P002",
             "product_name": "华为Mate 60 Pro",
@@ -88,13 +101,13 @@ def create_test_data():
     ]
     
     try:
-        with open('products.json', 'w', encoding='utf-8') as f:
+        with open(products_file, 'w', encoding='utf-8') as f:
             json.dump(products, f, ensure_ascii=False, indent=2)
-        print("测试商品数据已生成: products.json")
+        print(f"测试商品数据已生成: {products_file}")
         
-        with open('stock_logs.json', 'w', encoding='utf-8') as f:
+        with open(stock_logs_file, 'w', encoding='utf-8') as f:
             json.dump(stock_logs, f, ensure_ascii=False, indent=2)
-        print("测试日志数据已生成: stock_logs.json")
+        print(f"测试日志数据已生成: {stock_logs_file}")
         
         print("\n测试数据统计:")
         print(f"  - 商品总数: {len(products)} 种")
