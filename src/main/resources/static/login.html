@@ -21,7 +21,7 @@
                     <input type="password" id="password" name="password" placeholder="请输入密码">
                     <span class="error" id="passwordError">请输入密码</span>
                 </div>
-                <button type="submit" class="btn btn-primary">登录</button>
+                <button type="submit" class="btn btn-primary" id="loginBtn">登录</button>
             </form>
             <p style="text-align: center; margin-top: 20px; color: #999; font-size: 12px;">
                 默认账号: admin / 密码: 123456
@@ -31,11 +31,16 @@
 
     <script src="js/common.js"></script>
     <script>
+        if (isLoggedIn()) {
+            window.location.href = 'students.html';
+        }
+
         document.getElementById('loginForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             
             const username = document.getElementById('username').value;
             const password = document.getElementById('password').value;
+            const loginBtn = document.getElementById('loginBtn');
             
             const usernameError = document.getElementById('usernameError');
             const passwordError = document.getElementById('passwordError');
@@ -64,24 +69,31 @@
             
             if (hasError) return;
             
+            loginBtn.disabled = true;
+            loginBtn.textContent = '登录中...';
+            
             try {
                 const result = await apiRequest(`${API_BASE}/auth/login`, {
                     method: 'POST',
                     body: JSON.stringify({ username, password })
                 });
                 
-                if (result.success) {
-                    sessionStorage.setItem('isLoggedIn', 'true');
-                    sessionStorage.setItem('username', username);
+                if (result.success && result.data) {
+                    setToken(result.data.token);
+                    sessionStorage.setItem(USERNAME_KEY, result.data.username || username);
                     showToast('登录成功', 'success');
                     setTimeout(() => {
                         window.location.href = 'students.html';
                     }, 500);
                 } else {
-                    showToast(result.message, 'error');
+                    showToast(result.message || '登录失败', 'error');
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = '登录';
                 }
             } catch (error) {
                 console.error('登录失败:', error);
+                loginBtn.disabled = false;
+                loginBtn.textContent = '登录';
             }
         });
         

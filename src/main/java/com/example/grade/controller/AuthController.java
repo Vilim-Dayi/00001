@@ -1,6 +1,7 @@
 package com.example.grade.controller;
 
 import com.example.grade.dto.ApiResponse;
+import com.example.grade.dto.LoginResponseDTO;
 import com.example.grade.service.UserService;
 import org.springframework.web.bind.annotation.*;
 
@@ -8,7 +9,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "*")
 public class AuthController {
 
     private final UserService userService;
@@ -18,7 +18,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ApiResponse<Boolean> login(@RequestBody Map<String, String> loginData) {
+    public ApiResponse<LoginResponseDTO> login(@RequestBody Map<String, String> loginData) {
         String username = loginData.get("username");
         String password = loginData.get("password");
         return userService.login(username, password);

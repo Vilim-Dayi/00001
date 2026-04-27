@@ -1,4 +1,23 @@
 const API_BASE = '/api';
+const TOKEN_KEY = 'auth_token';
+const USERNAME_KEY = 'auth_username';
+
+function getToken() {
+    return sessionStorage.getItem(TOKEN_KEY);
+}
+
+function setToken(token) {
+    sessionStorage.setItem(TOKEN_KEY, token);
+}
+
+function clearToken() {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(USERNAME_KEY);
+}
+
+function isLoggedIn() {
+    return getToken() !== null;
+}
 
 function showToast(message, type = 'success') {
     const toast = document.createElement('div');
@@ -16,13 +35,51 @@ function showToast(message, type = 'success') {
 
 async function apiRequest(url, options = {}) {
     try {
+        const headers = {
+            'Content-Type': 'application/json',
+            ...options.headers
+        };
+        
+        const token = getToken();
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+        
         const response = await fetch(url, {
             ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options.headers
-            }
+            headers: headers
         });
+        
+        if (response.status === 401) {
+            clearToken();
+            showToast('登录已过期，请重新登录', 'error');
+            setTimeout(() => {
+                window.location.href = '/login.html';
+            }, 1000);
+            return { success: false, message: '登录已过期' };
+        }
+        
+        if (response.status === 403) {
+            showToast('权限不足', 'error');
+            return { success: false, message: '权限不足' };
+        }
+        
+        if (response.status === 404) {
+            showToast('请求的资源不存在', 'error');
+            return { success: false, message: '请求的资源不存在' };
+        }
+        
+        if (!response.ok) {
+            try {
+                const errorData = await response.json();
+                showToast(errorData.message || '请求失败', 'error');
+                return errorData || { success: false, message: '请求失败' };
+            } catch (e) {
+                showToast('请求失败: ' + response.statusText, 'error');
+                return { success: false, message: '请求失败: ' + response.statusText };
+            }
+        }
+        
         return await response.json();
     } catch (error) {
         console.error('API请求失败:', error);
@@ -32,16 +89,16 @@ async function apiRequest(url, options = {}) {
 }
 
 function checkLogin() {
-    if (window.location.pathname !== '/' && 
-        window.location.pathname !== '/login.html' &&
-        !sessionStorage.getItem('isLoggedIn')) {
+    const path = window.location.pathname;
+    if (path !== '/' && 
+        path !== '/login.html' &&
+        !isLoggedIn()) {
         window.location.href = '/login.html';
     }
 }
 
 function logout() {
-    sessionStorage.removeItem('isLoggedIn');
-    sessionStorage.removeItem('username');
+    clearToken();
     window.location.href = '/login.html';
 }
 
@@ -69,6 +126,53 @@ function validateForm(formData) {
     }
     
     return errors;
+}
+
+function validateStudentId(studentId) {
+    if (!studentId || !studentId.trim()) {
+        return { valid: false, message: '学号不能为空' };
+    }
+    const trimmed = studentId.trim();
+    if (trimmed.length > 20) {
+        return { valid: false, message: '学号长度不能超过20个字符' };
+    }
+    if (!/^[a-zA-Z0-9]+$/.test(trimmed)) {
+        return { valid: false, message: '学号只能包含字母和数字' };
+    }
+    return { valid: true, value: trimmed };
+}
+
+function validateName(name) {
+    if (!name || !name.trim()) {
+        return { valid: false, message: '姓名不能为空' };
+    }
+    const trimmed = name.trim();
+    if (trimmed.length > 50) {
+        return { valid: false, message: '姓名长度不能超过50个字符' };
+    }
+    return { valid: true, value: trimmed };
+}
+
+function validateClassName(className) {
+    if (!className || !className.trim()) {
+        return { valid: false, message: '班级不能为空' };
+    }
+    const trimmed = className.trim();
+    if (trimmed.length > 50) {
+        return { valid: false, message: '班级长度不能超过50个字符' };
+    }
+    return { valid: true, value: trimmed };
+}
+
+function validatePhone(phone) {
+    if (!phone || !phone.trim()) {
+        return { valid: false, message: '手机号不能为空' };
+    }
+    const trimmed = phone.trim();
+    if (!/^1[3-9]\d{9}$/.test(trimmed)) {
+        return { valid: false, message: '手机号格式不正确（应为11位数字，以1开头）' };
+    }
+    return { valid: true, value: trimmed };
 }
 
 function validateScore(score) {
