@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生管理 - 学生成绩管理系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body onload="checkLogin(); loadStudents(); setActiveNav('students')">
+    <div class="main-container">
+        <nav class="sidebar">
+            <h2>成绩管理系统</h2>
+            <ul>
+                <li><a href="students.html" data-page="students">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    学生管理
+                </a></li>
+                <li><a href="grade-entry.html" data-page="grade-entry">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    成绩录入
+                </a></li>
+                <li><a href="grade-query.html" data-page="grade-query">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    成绩查询
+                </a></li>
+                <li><a href="statistics.html" data-page="statistics">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    成绩统计
+                </a></li>
+                <li><a href="#" onclick="logout(); return false;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    退出登录
+                </a></li>
+            </ul>
+        </nav>
+        
+        <main class="content">
+            <h1 class="page-title">学生管理</h1>
+            
+            <div class="card">
+                <div class="toolbar">
+                    <button class="btn btn-primary btn-small" onclick="openAddModal()">
+                        + 添加学生
+                    </button>
+                    <div class="search-box">
+                        <input type="text" id="searchKeyword" placeholder="请输入学号或姓名搜索" onkeyup="handleSearch(event)">
+                        <button class="btn btn-primary btn-small" onclick="searchStudents()">搜索</button>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table id="studentTable">
+                        <thead>
+                            <tr>
+                                <th>学号</th>
+                                <th>姓名</th>
+                                <th>班级</th>
+                                <th>手机号</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentTableBody">
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div id="emptyState" class="empty-state" style="display: none;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                    </svg>
+                    <p>暂无学生数据，请添加学生</p>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <div id="studentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">添加学生</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="studentForm">
+                <input type="hidden" id="editStudentId">
+                <div class="form-group">
+                    <label for="studentId">学号 <span style="color: #e74c3c;">*</span></label>
+                    <input type="text" id="studentId" name="studentId" placeholder="请输入学号">
+                </div>
+                <div class="form-group">
+                    <label for="name">姓名 <span style="color: #e74c3c;">*</span></label>
+                    <input type="text" id="name" name="name" placeholder="请输入姓名">
+                </div>
+                <div class="form-group">
+                    <label for="className">班级 <span style="color: #e74c3c;">*</span></label>
+                    <input type="text" id="className" name="className" placeholder="请输入班级">
+                </div>
+                <div class="form-group">
+                    <label for="phone">手机号 <span style="color: #e74c3c;">*</span></label>
+                    <input type="text" id="phone" name="phone" placeholder="请输入手机号（11位数字）">
+                </div>
+                <div style="display: flex; gap: 15px; margin-top: 25px;">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/common.js"></script>
+    <script>
+        let students = [];
+        
+        async function loadStudents() {
+            try {
+                const result = await apiRequest(`${API_BASE}/students`, {
+                    method: 'GET'
+                });
+                
+                if (result.success) {
+                    students = result.data || [];
+                    renderStudentTable(students);
+                }
+            } catch (error) {
+                console.error('加载学生列表失败:', error);
+            }
+        }
+        
+        function renderStudentTable(data) {
+            const tbody = document.getElementById('studentTableBody');
+            const emptyState = document.getElementById('emptyState');
+            const table = document.getElementById('studentTable');
+            
+            if (!data || data.length === 0) {
+                tbody.innerHTML = '';
+                table.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            table.style.display = 'table';
+            emptyState.style.display = 'none';
+            
+            tbody.innerHTML = data.map(student => `
+                <tr>
+                    <td>${student.studentId}</td>
+                    <td>${student.name}</td>
+                    <td>${student.className}</td>
+                    <td>${student.phone}</td>
+                    <td>
+                        <button class="btn btn-primary btn-small" onclick="openEditModal('${student.studentId}')">修改</button>
+                        <button class="btn btn-danger btn-small" onclick="deleteStudent('${student.studentId}', '${student.name}')">删除</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = '添加学生';
+            document.getElementById('editStudentId').value = '';
+            document.getElementById('studentId').disabled = false;
+            document.getElementById('studentForm').reset();
+            document.getElementById('studentModal').classList.add('show');
+        }
+        
+        function openEditModal(studentId) {
+            const student = students.find(s => s.studentId === studentId);
+            if (!student) return;
+            
+            document.getElementById('modalTitle').textContent = '修改学生';
+            document.getElementById('editStudentId').value = studentId;
+            document.getElementById('studentId').disabled = true;
+            
+            document.getElementById('studentId').value = student.studentId;
+            document.getElementById('name').value = student.name;
+            document.getElementById('className').value = student.className;
+            document.getElementById('phone').value = student.phone;
+            
+            document.getElementById('studentModal').classList.add('show');
+        }
+        
+        function closeModal() {
+            document.getElementById('studentModal').classList.remove('show');
+        }
+        
+        document.getElementById('studentForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const studentId = document.getElementById('studentId').value;
+            const name = document.getElementById('name').value;
+            const className = document.getElementById('className').value;
+            const phone = document.getElementById('phone').value;
+            const editStudentId = document.getElementById('editStudentId').value;
+            
+            const errors = validateForm({ studentId, name, className, phone });
+            
+            if (errors.length > 0) {
+                showToast(errors[0], 'error');
+                return;
+            }
+            
+            const studentData = { studentId, name, className, phone };
+            
+            try {
+                let result;
+                if (editStudentId) {
+                    result = await apiRequest(`${API_BASE}/students/${studentId}`, {
+                        method: 'PUT',
+                        body: JSON.stringify(studentData)
+                    });
+                } else {
+                    result = await apiRequest(`${API_BASE}/students`, {
+                        method: 'POST',
+                        body: JSON.stringify(studentData)
+                    });
+                }
+                
+                if (result.success) {
+                    showToast(result.message, 'success');
+                    closeModal();
+                    loadStudents();
+                } else {
+                    showToast(result.message, 'error');
+                }
+            } catch (error) {
+                console.error('保存学生失败:', error);
+            }
+        });
+        
+        async function deleteStudent(studentId, name) {
+            if (!confirm(`确定要删除学生 "${name}" 吗？删除后无法恢复。`)) {
+                return;
+            }
+            
+            try {
+                const result = await apiRequest(`${API_BASE}/students/${studentId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (result.success) {
+                    showToast(result.message, 'success');
+                    loadStudents();
+                } else {
+                    showToast(result.message, 'error');
+                }
+            } catch (error) {
+                console.error('删除学生失败:', error);
+            }
+        }
+        
+        function handleSearch(event) {
+            if (event.key === 'Enter') {
+                searchStudents();
+            }
+        }
+        
+        async function searchStudents() {
+            const keyword = document.getElementById('searchKeyword').value.trim();
+            
+            try {
+                const url = keyword 
+                    ? `${API_BASE}/students/search?keyword=${encodeURIComponent(keyword)}`
+                    : `${API_BASE}/students`;
+                
+                const result = await apiRequest(url, { method: 'GET' });
+                
+                if (result.success) {
+                    renderStudentTable(result.data || []);
+                }
+            } catch (error) {
+                console.error('搜索学生失败:', error);
+            }
+        }
+    </script>
+</body>
+</html>
