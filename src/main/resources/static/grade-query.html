@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成绩查询 - 学生成绩管理系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body onload="checkLogin(); loadGrades(); setActiveNav('grade-query')">
+    <div class="main-container">
+        <nav class="sidebar">
+            <h2>成绩管理系统</h2>
+            <ul>
+                <li><a href="students.html" data-page="students">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    学生管理
+                </a></li>
+                <li><a href="grade-entry.html" data-page="grade-entry">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    成绩录入
+                </a></li>
+                <li><a href="grade-query.html" data-page="grade-query">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    成绩查询
+                </a></li>
+                <li><a href="statistics.html" data-page="statistics">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    成绩统计
+                </a></li>
+                <li><a href="#" onclick="logout(); return false;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    退出登录
+                </a></li>
+            </ul>
+        </nav>
+        
+        <main class="content">
+            <h1 class="page-title">成绩查询</h1>
+            
+            <div class="card">
+                <div class="toolbar">
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-primary btn-small" onclick="showAll()">显示全部</button>
+                        <button class="btn btn-danger btn-small" onclick="showFailed()">不及格学生</button>
+                    </div>
+                    <div class="search-box">
+                        <input type="text" id="searchKeyword" placeholder="请输入学号或姓名搜索" onkeyup="handleSearch(event)">
+                        <button class="btn btn-primary btn-small" onclick="searchGrades()">搜索</button>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table id="gradeTable">
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>学号</th>
+                                <th>姓名</th>
+                                <th>班级</th>
+                                <th>语文</th>
+                                <th>数学</th>
+                                <th>英语</th>
+                                <th>计算机</th>
+                                <th>总分</th>
+                                <th>平均分</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gradeTableBody">
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div id="emptyState" class="empty-state" style="display: none;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <p>暂无成绩数据</p>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <div id="editGradeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>修改成绩</h3>
+                <button class="modal-close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <form id="editGradeForm">
+                <input type="hidden" id="editGradeStudentId">
+                <div class="form-group">
+                    <label>学生信息</label>
+                    <div id="editStudentInfo" style="padding: 10px 15px; background: #f8f9fa; border-radius: 6px; color: #555;">
+                        -
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="editCourse">选择课程</label>
+                    <select id="editCourse" style="width: 100%; padding: 12px 15px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px;">
+                        <option value="chinese">语文</option>
+                        <option value="math">数学</option>
+                        <option value="english">英语</option>
+                        <option value="computer">计算机</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editScore">新成绩</label>
+                    <input type="number" id="editScore" name="editScore" placeholder="请输入新成绩（0-100）" min="0" max="100" step="0.5">
+                </div>
+                <div style="display: flex; gap: 15px; margin-top: 25px;">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeEditModal()">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/common.js"></script>
+    <script>
+        let allGrades = [];
+        
+        async function loadGrades() {
+            try {
+                const result = await apiRequest(`${API_BASE}/grades`, {
+                    method: 'GET'
+                });
+                
+                if (result.success) {
+                    allGrades = result.data || [];
+                    renderGradeTable(allGrades);
+                }
+            } catch (error) {
+                console.error('加载成绩列表失败:', error);
+            }
+        }
+        
+        function renderGradeTable(data) {
+            const tbody = document.getElementById('gradeTableBody');
+            const emptyState = document.getElementById('emptyState');
+            const table = document.getElementById('gradeTable');
+            
+            if (!data || data.length === 0) {
+                tbody.innerHTML = '';
+                table.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            table.style.display = 'table';
+            emptyState.style.display = 'none';
+            
+            tbody.innerHTML = data.map(grade => {
+                const hasFailed = grade.hasFailed;
+                const statusBadge = hasFailed 
+                    ? '<span class="badge badge-danger">有不及格</span>'
+                    : '<span class="badge badge-success">全部及格</span>';
+                
+                return `
+                <tr>
+                    <td>${grade.rank || '-'}</td>
+                    <td>${grade.studentId}</td>
+                    <td>${grade.name}</td>
+                    <td>${grade.className}</td>
+                    <td>${formatScore(grade.chinese)} ${getScoreBadge(grade.chinese)}</td>
+                    <td>${formatScore(grade.math)} ${getScoreBadge(grade.math)}</td>
+                    <td>${formatScore(grade.english)} ${getScoreBadge(grade.english)}</td>
+                    <td>${formatScore(grade.computer)} ${getScoreBadge(grade.computer)}</td>
+                    <td><strong>${formatScore(grade.totalScore)}</strong></td>
+                    <td><strong>${formatScore(grade.averageScore)}</strong></td>
+                    <td>${statusBadge}</td>
+                    <td>
+                        <button class="btn btn-primary btn-small" onclick="openEditGradeModal('${grade.studentId}')">修改成绩</button>
+                    </td>
+                </tr>
+            `;
+            }).join('');
+        }
+        
+        function showAll() {
+            renderGradeTable(allGrades);
+        }
+        
+        async function showFailed() {
+            try {
+                const result = await apiRequest(`${API_BASE}/grades/failed`, {
+                    method: 'GET'
+                });
+                
+                if (result.success) {
+                    renderGradeTable(result.data || []);
+                }
+            } catch (error) {
+                console.error('加载不及格学生失败:', error);
+            }
+        }
+        
+        function handleSearch(event) {
+            if (event.key === 'Enter') {
+                searchGrades();
+            }
+        }
+        
+        function searchGrades() {
+            const keyword = document.getElementById('searchKeyword').value.trim().toLowerCase();
+            
+            if (!keyword) {
+                renderGradeTable(allGrades);
+                return;
+            }
+            
+            const filtered = allGrades.filter(g => 
+                g.studentId.toLowerCase().includes(keyword) ||
+                g.name.toLowerCase().includes(keyword)
+            );
+            
+            renderGradeTable(filtered);
+        }
+        
+        function openEditGradeModal(studentId) {
+            const grade = allGrades.find(g => g.studentId === studentId);
+            if (!grade) return;
+            
+            document.getElementById('editGradeStudentId').value = studentId;
+            document.getElementById('editStudentInfo').innerHTML = 
+                `<strong>${grade.name}</strong> - ${grade.studentId} | 班级: ${grade.className}`;
+            
+            document.getElementById('editCourse').value = 'chinese';
+            document.getElementById('editScore').value = '';
+            
+            document.getElementById('editGradeModal').classList.add('show');
+        }
+        
+        function closeEditModal() {
+            document.getElementById('editGradeModal').classList.remove('show');
+        }
+        
+        document.getElementById('editGradeForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const studentId = document.getElementById('editGradeStudentId').value;
+            const course = document.getElementById('editCourse').value;
+            const scoreVal = document.getElementById('editScore').value;
+            
+            const score = validateScore(scoreVal);
+            if (!score.valid) {
+                showToast(score.message, 'error');
+                return;
+            }
+            
+            const courseNames = {
+                'chinese': '语文',
+                'math': '数学',
+                'english': '英语',
+                'computer': '计算机'
+            };
+            
+            try {
+                const result = await apiRequest(`${API_BASE}/grades/${studentId}/course`, {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                        course: course,
+                        score: score.value
+                    })
+                });
+                
+                if (result.success) {
+                    showToast(result.message, 'success');
+                    closeEditModal();
+                    loadGrades();
+                } else {
+                    showToast(result.message, 'error');
+                }
+            } catch (error) {
+                console.error('修改成绩失败:', error);
+            }
+        });
+    </script>
+</body>
+</html>

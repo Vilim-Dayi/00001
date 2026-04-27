@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生成绩管理系统 - 登录</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-box">
+            <h1>学生成绩管理系统</h1>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text" id="username" name="username" placeholder="请输入用户名">
+                    <span class="error" id="usernameError">请输入用户名</span>
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" name="password" placeholder="请输入密码">
+                    <span class="error" id="passwordError">请输入密码</span>
+                </div>
+                <button type="submit" class="btn btn-primary" id="loginBtn">登录</button>
+            </form>
+            <p style="text-align: center; margin-top: 20px; color: #999; font-size: 12px;">
+                默认账号: admin / 密码: 123456
+            </p>
+        </div>
+    </div>
+
+    <script src="js/common.js"></script>
+    <script>
+        if (isLoggedIn()) {
+            window.location.href = 'students.html';
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const loginBtn = document.getElementById('loginBtn');
+            
+            const usernameError = document.getElementById('usernameError');
+            const passwordError = document.getElementById('passwordError');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            
+            let hasError = false;
+            
+            if (!username.trim()) {
+                usernameInput.classList.add('error-border');
+                usernameError.style.display = 'block';
+                hasError = true;
+            } else {
+                usernameInput.classList.remove('error-border');
+                usernameError.style.display = 'none';
+            }
+            
+            if (!password.trim()) {
+                passwordInput.classList.add('error-border');
+                passwordError.style.display = 'block';
+                hasError = true;
+            } else {
+                passwordInput.classList.remove('error-border');
+                passwordError.style.display = 'none';
+            }
+            
+            if (hasError) return;
+            
+            loginBtn.disabled = true;
+            loginBtn.textContent = '登录中...';
+            
+            try {
+                const result = await apiRequest(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    body: JSON.stringify({ username, password })
+                });
+                
+                if (result.success && result.data) {
+                    setToken(result.data.token);
+                    sessionStorage.setItem(USERNAME_KEY, result.data.username || username);
+                    showToast('登录成功', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'students.html';
+                    }, 500);
+                } else {
+                    showToast(result.message || '登录失败', 'error');
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = '登录';
+                }
+            } catch (error) {
+                console.error('登录失败:', error);
+                loginBtn.disabled = false;
+                loginBtn.textContent = '登录';
+            }
+        });
+        
+        document.getElementById('username').addEventListener('input', function() {
+            this.classList.remove('error-border');
+            document.getElementById('usernameError').style.display = 'none';
+        });
+        
+        document.getElementById('password').addEventListener('input', function() {
+            this.classList.remove('error-border');
+            document.getElementById('passwordError').style.display = 'none';
+        });
+        
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('loginForm').dispatchEvent(new Event('submit'));
+            }
+        });
+    </script>
+</body>
+</html>
